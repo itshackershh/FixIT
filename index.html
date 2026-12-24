@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixIT — ICT Repair & Helpdesk</title>
+  <link rel="stylesheet" href="style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body>
+
+  <!-- ================= LOGIN VIEW ================= -->
+  <section id="loginView" class="view">
+    <div class="login-card">
+      <div class="brand">
+        <span class="logo-badge">FixIT</span>
+        <p>ICT Equipment Repair & Helpdesk</p>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginStaff">Select Your Name</label>
+          <select id="loginStaff" required>
+            <option value="">Loading staff list...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="loginPin">PIN</label>
+          <input type="password" id="loginPin" placeholder="Enter your PIN" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-full" id="loginBtn">Sign In</button>
+        <p id="loginError" class="error-msg"></p>
+      </form>
+      <p class="muted center" style="margin-top:14px;font-size:0.8rem;">Need an account? Contact your IT Admin.</p>
+    </div>
+  </section>
+
+  <!-- ================= APP SHELL ================= -->
+  <div id="appShell" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo-badge sm">FixIT</span>
+        <span id="roleBadge" class="role-badge"></span>
+      </div>
+      <div class="topbar-right">
+        <div class="profile-menu-wrap">
+          <button type="button" class="btn btn-outline profile-btn" id="profileMenuBtn" onclick="toggleProfileMenu(event)">
+            <span id="welcomeUser" class="user-name">User</span>
+            <span style="font-size:0.75rem; opacity:0.7;">▾</span>
+          </button>
+
+          <div id="profileDropdown" class="profile-dropdown hidden">
+            <button type="button" class="profile-dropdown-item" onclick="openChangePinFromMenu()">
+              Change PIN
+            </button>
+            <button type="button" id="logoutBtn" class="profile-dropdown-item danger">
+              Logout
+            </button>
+          </div>
+        </div>  
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- ================= STAFF / USER VIEW ================= -->
+      <section id="userView" class="hidden">
+        <div class="grid-2">
+          <!-- Report Form -->
+          <div class="card">
+            <h2>Report My Equipment Issue</h2>
+            <form id="ticketForm">
+              <div class="form-group">
+                <label for="equipmentSelect">My Assigned Equipment</label>
+                <select id="equipmentSelect" required>
+                  <option value="">Loading your equipment...</option>
+                </select>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="assetTag">Asset Tag</label>
+                  <input type="text" id="assetTag" readonly placeholder="Auto-filled" />
+                </div>
+                <div class="form-group">
+                  <label for="model">Model</label>
+                  <input type="text" id="model" readonly placeholder="Auto-filled" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="urgency">Urgency</label>
+                <select id="urgency" required>
+                  <option value="Low">Low — Can still work</option>
+                  <option value="Medium" selected>Medium — Slows down work</option>
+                  <option value="High">High — Cannot work at all</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="issueDetail">Problem Description</label>
+                <textarea id="issueDetail" rows="4" placeholder="Describe what happened..." required></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary w-full" id="submitTicketBtn">Submit Report</button>
+              <p id="ticketStatus" class="status-msg"></p>
+            </form>
+          </div>
+
+          <!-- My Tickets -->
+          <div class="card">
+            <div class="card-header">
+              <h2>My Tickets</h2>
+              <button class="btn btn-outline sm" onclick="loadTickets()">Refresh</button>
+            </div>
+            <div id="userTicketsList" class="ticket-list">
+              <p class="muted">Loading your tickets...</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN VIEW ================= -->
+      <section id="adminView" class="hidden">
+        <!-- Admin Tabs -->
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchAdminTab('ticketsTab', this)">Tickets</button>
+          <button class="tab-btn" onclick="switchAdminTab('equipmentTab', this)">Equipment & History</button>
+          <button class="tab-btn" onclick="switchAdminTab('usersTab', this)">Manage Users</button>
+        </div>
+
+        <!-- TAB 1: TICKETS -->
+        <div id="ticketsTab" class="tab-panel">
+          <div class="stats-grid">
+            <div class="stat-card"><span class="stat-label">Total</span><strong id="statTotal">0</strong></div>
+            <div class="stat-card open"><span class="stat-label">Open</span><strong id="statOpen">0</strong></div>
+            <div class="stat-card progress"><span class="stat-label">In Progress</span><strong id="statProgress">0</strong></div>
+            <div class="stat-card resolved"><span class="stat-label">Resolved</span><strong id="statResolved">0</strong></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>All Repair Tickets</h2>
+              <div class="filters">
+                <select id="filterStatus" onchange="renderAdminTickets()">
+                  <option value="All">All Status</option>
+                  <option value="Open">Open</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Resolved">Resolved</option>
+                </select>
+                <input type="text" id="searchInput" placeholder="Search ID, model, staff..." oninput="renderAdminTickets()" />
+                <button class="btn btn-outline sm" onclick="loadTickets()">Refresh</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ticket ID</th>
+                    <th>Date</th>
+                    <th>Reporter</th>
+                    <th>Model / Tag</th>
+                    <th>Urgency</th>
+                    <th>Issue</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="adminTicketsBody">
+                  <tr><td colspan="8" class="muted center">Loading tickets...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: EQUIPMENT & HISTORY -->
+        <div id="equipmentTab" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-header">
+              <h2>All ICT Equipment</h2>
+              <div class="filters">
+                <input type="text" id="eqSearchInput" placeholder="Search tag, model, building, staff..." oninput="renderAdminEquipment()" />
+                <button class="btn btn-outline sm" onclick="loadEquipment()">Refresh</button>
+                <button class="btn btn-primary sm" onclick="openAddEquipmentModal()">+ Add Equipment</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Asset Tag</th>
+                    <th>Type / Model</th>
+                    <th>Serial No</th>
+                    <th>Assigned Staff</th>
+                    <th class="center">History</th>
+                    <th class="center">Edit</th>
+                  </tr>
+                </thead>
+                <tbody id="adminEquipmentBody">
+                  <tr><td colspan="6" class="muted center">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: MANAGE USERS -->
+        <div id="usersTab" class="tab-panel hidden">
+          <div class="grid-2">
+            <div class="card">
+              <h2>Add New Staff Account</h2>
+              <p class="muted" style="margin-bottom:12px;">
+                Staff ID (e.g., <code>STF-103</code>) and default PIN (<code>1234</code>) will be generated automatically.
+              </p>
+              <form id="addUserForm">
+                <div class="form-group">
+                  <label for="newName">Full Name</label>
+                  <input type="text" id="newName" placeholder="e.g., Ali bin Abu" required />
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="newRole">Role</label>
+                    <select id="newRole">
+                      <option value="User">User</option>
+                      <option value="Admin">Admin</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="newEmail">Email (Optional)</label>
+                    <input type="email" id="newEmail" placeholder="ali@company.com" />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-full" id="addUserBtn">Create Account</button>
+                <p id="addUserStatus" class="status-msg"></p>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Registered Users</h2>
+                <button class="btn btn-outline sm" onclick="loadAdminUsers()">Refresh</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Staff ID</th><th>Name</th><th>Role</th><th>Email</th><th>Status</th><th>Action</th></tr></thead>
+                  <tbody id="adminUsersBody"><tr><td colspan="6" class="muted center">Loading...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= MODAL: UPDATE TICKET ================= -->
+  <div id="updateModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="card-header">
+        <h3 id="modalTicketId">Update Ticket</h3>
+        <button class="close-btn" onclick="closeModal('updateModal')">&times;</button>
+      </div>
+      <p id="modalIssuePreview" class="issue-preview"></p>
+      <form id="updateTicketForm">
+        <input type="hidden" id="editTicketId" />
+        <div class="form-group">
+          <label for="editStatus">Status</label>
+          <select id="editStatus" required>
+            <option value="Open">Open</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editAdminNote">Admin Notes / Repair Remarks</label>
+          <textarea id="editAdminNote" rows="3" placeholder="e.g., Replaced charger, sent to vendor..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('updateModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveUpdateBtn">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: REPAIR HISTORY ================= -->
+  <div id="historyModal" class="modal hidden">
+    <div class="modal-content" style="max-width:560px;">
+      <div class="card-header">
+        <h3 id="historyTitle">Repair History</h3>
+        <button class="close-btn" onclick="closeModal('historyModal')">&times;</button>
+      </div>
+      <div id="historyList" class="ticket-list"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CHANGE PIN ================= -->
+  <div id="pinModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="card-header">
+        <h3>Change My PIN</h3>
+        <button class="close-btn" onclick="closeModal('pinModal')">&times;</button>
+      </div>
+      <form id="changePinForm">
+        <div class="form-group">
+          <label for="oldPin">Current PIN</label>
+          <input type="password" id="oldPin" required />
+        </div>
+        <div class="form-group">
+          <label for="newPinInput">New PIN</label>
+          <input type="password" id="newPinInput" required />
+        </div>
+        <p id="pinMsg" class="status-msg"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('pinModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="savePinBtn">Update PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADD EQUIPMENT ================= -->
+  <div id="addEquipmentModal" class="modal hidden">
+    <div class="modal-content" style="max-width:520px;">
+      <div class="card-header">
+        <h3>Add New ICT Equipment</h3>
+        <button class="close-btn" onclick="closeModal('addEquipmentModal')">&times;</button>
+      </div>
+      <p class="muted" style="margin-bottom:12px;">Asset Tag (e.g., <code>ADM-0049</code>) will be generated automatically from the Building name.</p>
+      <form id="addEquipmentForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="eqBuilding">Building *</label>
+            <select id="eqBuilding" required>
+              <option value="">-- Select Building --</option>
+              <option value="ADMIN">ADMIN (ADM)</option>
+              <option value="JPU">JPU (JPU)</option>
+              <option value="IPD">IPD (IPD)</option>
+              <option value="PPU">PPU (PPU)</option>
+              <option value="PJEW">PJEW (PJE)</option>
+              <option value="PAM">PAM (PAM)</option>
+              <option value="ASRAMA">ASRAMA (ASR)</option>
+              <option value="PKERETA">PKERETA (PKE)</option>
+              <option value="KIMPALAN">KIMPALAN (KIM)</option>
+              <option value="CAT">CAT (CAT)</option>
+              <option value="DAM">DAM (DAM)</option>
+              <option value="PJB">PJB (PJB)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="eqLocation">Location</label>
+            <input type="text" id="eqLocation" placeholder="e.g., BILIK 1" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="eqRegNo">Registration No</label>
+            <input type="text" id="eqRegNo" placeholder="Optional (blank if SEWA)" />
+          </div>
+          <div class="form-group search-select-wrap">
+            <label for="eqStaffSearch">Assigned Staff (Optional)</label>
+            <input type="text" id="eqStaffSearch" placeholder="Type name to search..." autocomplete="off" />
+            <input type="hidden" id="eqStaffId" />
+            <div id="eqStaffDropdown" class="search-dropdown hidden"></div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="eqType">Type *</label>
+            <select id="eqType" required>
+              <option value="">-- Select Type --</option>
+              <option value="KOMPUTER MEJA/DESKTOP">KOMPUTER MEJA/DESKTOP</option>
+              <option value="BAR CODE PRINTER">BAR CODE PRINTER</option>
+              <option value="LASER PRINTER">LASER PRINTER</option>
+              <option value="COMPUTER WORKSTATION">COMPUTER WORKSTATION</option>
+              <option value="KOMPUTER RIBA /LAPTOP">KOMPUTER RIBA /LAPTOP</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="eqModel">Model *</label>
+            <input type="text" id="eqModel" placeholder="e.g., HP Elite SFF 600 G9" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="eqSerialNo">Serial No</label>
+            <input type="text" id="eqSerialNo" placeholder="e.g., 4CE524C0HD" />
+          </div>
+          <div class="form-group">
+            <label for="eqHakMilik">Hak Milik</label>
+            <select id="eqHakMilik">
+              <option value="KERAJAAN">KERAJAAN</option>
+              <option value="SEWA">SEWA</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="addEqMsg" class="status-msg"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('addEquipmentModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveEqBtn">Add Equipment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ASSIGN EQUIPMENT ================= -->
+  <div id="assignModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="card-header">
+        <h3 id="assignTitle">Assign Equipment</h3>
+        <button class="close-btn" onclick="closeModal('assignModal')">&times;</button>
+      </div>
+      <p id="assignPreview" class="issue-preview"></p>
+
+      <form id="assignForm">
+        <input type="hidden" id="assignAssetTag" />
+
+        <div class="form-group">
+          <label for="assignStaffSelect">Assign to Staff</label>
+          <select id="assignStaffSelect">
+            <option value="">-- Unassigned (Shared / Pool) --</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="assignBuilding">Building (Optional)</label>
+            <input type="text" id="assignBuilding" placeholder="e.g., ADMIN" />
+          </div>
+          <div class="form-group">
+            <label for="assignLocation">Location (Optional)</label>
+            <input type="text" id="assignLocation" placeholder="e.g., BILIK 1" />
+          </div>
+        </div>
+
+        <p id="assignMsg" class="status-msg"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('assignModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveAssignBtn">Save Assignment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<!-- ================= MODAL: EDIT EQUIPMENT ================= -->
+  <div id="editEquipmentModal" class="modal hidden">
+    <div class="modal-content" style="max-width:540px;">
+      <div class="card-header">
+        <h3 id="editEqTitle">Edit Equipment</h3>
+        <button class="close-btn" onclick="closeModal('editEquipmentModal')">&times;</button>
+      </div>
+      <form id="editEquipmentForm">
+        <input type="hidden" id="editEqAssetTag" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editEqBuilding">Building *</label>
+            <select id="editEqBuilding" required>
+              <option value="ADMIN">ADMIN</option>
+              <option value="JPU">JPU</option>
+              <option value="IPD">IPD</option>
+              <option value="PPU">PPU</option>
+              <option value="PJEW">PJEW</option>
+              <option value="PAM">PAM</option>
+              <option value="ASRAMA">ASRAMA</option>
+              <option value="PKERETA">PKERETA</option>
+              <option value="KIMPALAN">KIMPALAN</option>
+              <option value="CAT">CAT</option>
+              <option value="DAM">DAM</option>
+              <option value="PJB">PJB</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editEqLocation">Location</label>
+            <input type="text" id="editEqLocation" placeholder="e.g., BILIK 1" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editEqType">Type *</label>
+            <select id="editEqType" required>
+              <option value="KOMPUTER MEJA/DESKTOP">KOMPUTER MEJA/DESKTOP</option>
+              <option value="BAR CODE PRINTER">BAR CODE PRINTER</option>
+              <option value="LASER PRINTER">LASER PRINTER</option>
+              <option value="COMPUTER WORKSTATION">COMPUTER WORKSTATION</option>
+              <option value="KOMPUTER RIBA /LAPTOP">KOMPUTER RIBA /LAPTOP</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editEqModel">Model *</label>
+            <input type="text" id="editEqModel" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editEqRegNo">Registration No</label>
+            <input type="text" id="editEqRegNo" />
+          </div>
+          <div class="form-group">
+            <label for="editEqSerialNo">Serial No</label>
+            <input type="text" id="editEqSerialNo" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editEqStaffSelect">Assigned Staff</label>
+            <select id="editEqStaffSelect">
+              <option value="">-- Unassigned (Shared / Pool) --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editEqHakMilik">Hak Milik</label>
+            <select id="editEqHakMilik">
+              <option value="KERAJAAN">KERAJAAN</option>
+              <option value="SEWA">SEWA</option>
+              <option value="SWASTA">SWASTA</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="editEqStatus">Equipment Status</label>
+          <select id="editEqStatus">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive (Deactivated)</option>
+          </select>
+        </div>
+
+        <p id="editEqMsg" class="status-msg"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('editEquipmentModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveEditEqBtn">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
