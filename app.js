@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (savedUser) {
     currentUser = JSON.parse(savedUser);
     showApp();
+    registerPushUser(currentUser.STAFFID, currentUser.ROLE);
   }
 });
 
@@ -56,6 +57,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       sessionStorage.setItem('fixit_user', JSON.stringify(currentUser));
       document.getElementById('loginForm').reset();
       showApp();
+      registerPushUser(currentUser.STAFFID, currentUser.ROLE);
     } else {
       errEl.textContent = json.message || 'Login failed.';
     }
@@ -68,6 +70,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 });
 
 document.getElementById('logoutBtn').addEventListener('click', () => {
+  unregisterPushUser();
   sessionStorage.removeItem('fixit_user');
   currentUser = null;
   document.getElementById('appShell').classList.add('hidden');
