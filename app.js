@@ -742,3 +742,19 @@ document.addEventListener('click', (e) => {
     if (menu) menu.classList.add('hidden');
   }
 });
+
+function registerPushUser(staffId, role) {
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.Notifications.requestPermission();
+    await OneSignal.login(String(staffId));
+    await OneSignal.User.addTag("role", role);
+  });
+}
+
+function unregisterPushUser() {
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.logout();
+  });
+}
