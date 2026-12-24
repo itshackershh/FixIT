@@ -1,9 +1,9 @@
 {
-  "id": "/FixIT/",
-  "name": "FixIT Helpdesk",
+  "id": "/",
+  "name": "FixIT",
   "short_name": "FixIT",
-  "start_url": "/FixIT/",
-  "scope": "/FixIT/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#2563eb",
@@ -22,4 +22,3 @@
     }
   ]
 }
-
