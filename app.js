@@ -7,7 +7,7 @@ let usersList = [];
 
 document.addEventListener('DOMContentLoaded', () => {
   loadUsersDropdown();
-  const savedUser = sessionStorage.getItem('fixit_user');
+  const savedUser = localStorage.getItem('fixit_user');
   if (savedUser) {
     currentUser = JSON.parse(savedUser);
     showApp();
@@ -54,7 +54,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     const json = await res.json();
     if (json.status === 'success') {
       currentUser = json.user;
-      sessionStorage.setItem('fixit_user', JSON.stringify(currentUser));
+      localStorage.setItem('fixit_user', JSON.stringify(currentUser));
       document.getElementById('loginForm').reset();
       showApp();
       registerPushUser(currentUser.STAFFID, currentUser.ROLE);
@@ -71,7 +71,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 
 document.getElementById('logoutBtn').addEventListener('click', () => {
   unregisterPushUser();
-  sessionStorage.removeItem('fixit_user');
+  localStorage.removeItem('fixit_user');
   currentUser = null;
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('loginView').classList.remove('hidden');
