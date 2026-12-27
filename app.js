@@ -761,3 +761,18 @@ function unregisterPushUser() {
     await OneSignal.logout();
   });
 }
+
+// ================= AUTO-REFRESH (REAL-TIME FEEL) =================
+// 1. Refresh every 15 seconds while the app is open and visible
+setInterval(() => {
+  if (currentUser && document.visibilityState === 'visible') {
+    loadTickets();
+  }
+}, 15000);
+
+// 2. Refresh immediately when switching back to the app / tapping a notification
+document.addEventListener('visibilitychange', () => {
+  if (currentUser && document.visibilityState === 'visible') {
+    loadTickets();
+  }
+});
