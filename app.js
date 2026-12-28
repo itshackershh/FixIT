@@ -87,6 +87,26 @@ function showApp() {
   document.getElementById('adminView').classList.toggle('hidden', !isAdmin);
   document.getElementById('userView').classList.toggle('hidden', isAdmin);
 
+  // Instant load from cache (Instagram-style)
+  const cachedEq = localStorage.getItem(`fixit_eq_${currentUser.STAFFID}`);
+  if (cachedEq) {
+    equipmentList = JSON.parse(cachedEq);
+    if (isAdmin) renderAdminEquipment();
+    else renderUserEquipmentDropdown();
+  }
+
+  const cachedTickets = localStorage.getItem(`fixit_tickets_${currentUser.STAFFID}`);
+  if (cachedTickets) {
+    allTickets = JSON.parse(cachedTickets);
+    if (isAdmin) {
+      renderAdminTickets();
+      renderAdminEquipment();
+    } else {
+      renderUserTickets();
+    }
+  }
+
+  // Silently fetch fresh data in the background
   loadEquipment();
   loadTickets();
   if (isAdmin) loadAdminUsers();
@@ -112,6 +132,7 @@ async function loadEquipment() {
     const json = await res.json();
     if (json.status === 'success') {
       equipmentList = json.data;
+      localStorage.setItem(`fixit_eq_${currentUser.STAFFID}`, JSON.stringify(equipmentList)); // <-- ADD THIS
       if (isAdmin) renderAdminEquipment();
       else renderUserEquipmentDropdown();
     }
@@ -199,6 +220,7 @@ async function loadTickets() {
     const json = await res.json();
     if (json.status === 'success') {
       allTickets = json.data;
+      localStorage.setItem(`fixit_tickets_${currentUser.STAFFID}`, JSON.stringify(allTickets)); // <-- ADD THIS
       if (isAdmin) {
         renderAdminTickets();
         renderAdminEquipment(); // refresh repair counts
